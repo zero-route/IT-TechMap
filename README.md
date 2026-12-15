@@ -13,7 +13,7 @@ CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=for-the-badge&lo
 [![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel)](https://vercel.com/)
 
 🌐 **Live Website:**
-[it-tech-map-psi.vercel.app](https://it-tech-map.vercel.app/)\
+[https://it-tech-map-psi.vercel.app/](https://it-tech-map.vercel.app/)\
 💻 **Source Code:**
 [github.com/zero-route/IT-TechMap](https://github.com/zero-route/IT-TechMap)
 
