@@ -2,102 +2,157 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Search, Monitor, Code2, Shield, BarChart3, Cloud, Network, Database, Layers, Headphones, Briefcase } from "lucide-react";
+import { ArrowDown, ArrowRight, Search, X } from "lucide-react";
 import { categoryGroups } from "../src/data/ProfessionData";
+import { getTheme } from "../src/data/theme";
 import Navbar from "../src/components/common/Navbar";
 import Footer from "../src/components/common/Footer";
+import ProfessionIcon from "../src/components/common/ProfessionIcon";
 
-const categoryIcons = [Monitor, Database, Network, Shield, Code2, Cloud, BarChart3, Briefcase, Layers, Headphones];
+const INITIAL_GROUPS = 3;
 
 export default function Home() {
   const [query, setQuery] = useState("");
-  const normalizedQuery = query.trim().toLowerCase();
-  const filteredGroups = useMemo(() => categoryGroups.map((group) => ({
-    ...group,
-    professions: group.professions.filter((profession) =>
-      !normalizedQuery || `${profession.name} ${profession.summary} ${group.title}`.toLowerCase().includes(normalizedQuery)
-    ),
-  })).filter((group) => group.professions.length), [normalizedQuery]);
-  const totalProfessions = categoryGroups.reduce((sum, group) => sum + group.professions.length, 0);
+  const [active, setActive] = useState("all");
+  const [expanded, setExpanded] = useState(false);
+
+  const normalized = query.trim().toLowerCase();
+  const total = categoryGroups.reduce((sum, group) => sum + group.professions.length, 0);
+
+  const groups = useMemo(() => {
+    return categoryGroups
+      .map((group, index) => ({ ...group, number: String(index + 1).padStart(2, "0"), theme: getTheme(group.id) }))
+      .filter((group) => active === "all" || group.id === active)
+      .map((group) => ({
+        ...group,
+        professions: group.professions.filter(
+          (item) =>
+            !normalized ||
+            `${item.name} ${item.summary} ${group.theme.title}`.toLowerCase().includes(normalized)
+        ),
+      }))
+      .filter((group) => group.professions.length > 0);
+  }, [normalized, active]);
+
+  const limited = active === "all" && !normalized && !expanded;
+  const visible = limited ? groups.slice(0, INITIAL_GROUPS) : groups;
+  const hidden = groups.length - visible.length;
 
   return (
-    <div className="site-shell">
+    <div className="shell">
       <Navbar />
       <main>
-        <section className="hero page-width">
+        <section className="page-width hero">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" /> DIREKTORI KARIER TEKNOLOGI</p>
-            <h1>Temukan tempatmu<br /><span>di dunia IT.</span></h1>
-            <p className="hero-description">Kenali berbagai profesi teknologi, pahami tanggung jawabnya, dan temukan jalur yang ingin kamu tekuni.</p>
-            <a className="text-link hero-link" href="#direktori">Jelajahi direktori <ArrowDown size={16} /></a>
+            <p className="eyebrow">PETA PROFESI IT · {categoryGroups.length} BIDANG</p>
+            <h1>Temukan tempatmu di dunia IT.</h1>
+            <p className="lead">Kenali profesi teknologi, tugas hariannya, dan alat yang dipakai di lapangan.</p>
+            <label className="search">
+              <Search size={18} aria-hidden="true" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Cari profesi atau bidang"
+                aria-label="Cari profesi atau bidang"
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} aria-label="Hapus pencarian">
+                  <X size={16} />
+                </button>
+              )}
+            </label>
           </div>
-          <div className="hero-side" aria-hidden="true">
-            <div className="glass-orbit orbit-one" />
-            <div className="glass-orbit orbit-two" />
+
+          <div className="atlas" aria-label="Peta bidang">
+            {categoryGroups.map((group) => {
+              const theme = getTheme(group.id);
+              return (
+                <button
+                  type="button"
+                  key={group.id}
+                  className="atlas-tile"
+                  style={{ "--accent": theme.accent }}
+                  onClick={() => {
+                    setQuery("");
+                    setActive(group.id);
+                    document.getElementById("direktori")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  <ProfessionIcon id={group.professions[0].id} size={22} />
+                  <span>{theme.chip}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        <section className="directory page-width" id="direktori">
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">JELAJAHI BERDASARKAN BIDANG</p>
-              <h2>Direktori profesi</h2>
-            </div>
-            <p className="section-count">{String(totalProfessions).padStart(2, "0")} PROFESI TERDAFTAR</p>
+        <section className="page-width directory" id="direktori">
+          <div className="chips" role="tablist" aria-label="Filter bidang">
+            <button
+              type="button"
+              className={`chip ${active === "all" ? "chip-on" : ""}`}
+              onClick={() => setActive("all")}
+            >
+              Semua
+            </button>
+            {categoryGroups.map((group) => {
+              const theme = getTheme(group.id);
+              return (
+                <button
+                  type="button"
+                  key={group.id}
+                  className={`chip ${active === group.id ? "chip-on" : ""}`}
+                  style={{ "--accent": theme.accent }}
+                  onClick={() => setActive(group.id)}
+                >
+                  <i className="chip-dot" />
+                  {theme.chip}
+                </button>
+              );
+            })}
           </div>
 
-          <label className="search-field">
-            <Search size={19} aria-hidden="true" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari profesi atau bidang..." aria-label="Cari profesi atau bidang" />
-            {query && <button type="button" onClick={() => setQuery("")} aria-label="Hapus pencarian">×</button>}
-          </label>
+          <div className="directory-head">
+            <h2>Direktori profesi</h2>
+            <span className="mono-note">{total} profesi · {categoryGroups.length} bidang</span>
+          </div>
 
-          {!normalizedQuery && (
-            <nav className="category-index" aria-label="Daftar kategori">
-              {categoryGroups.map((group, index) => {
-                const Icon = categoryIcons[index % categoryIcons.length];
-                return (
-                  <a className="category-index-row" href={`#${group.id}`} key={group.id}>
-                    <span className="category-icon"><Icon size={20} strokeWidth={1.6} /></span>
-                    <span className="category-name">{group.title}</span>
-                    <span className="category-total">{String(group.professions.length).padStart(2, "0")}</span>
-                    <ArrowRight className="category-arrow" size={17} />
-                  </a>
-                );
-              })}
-            </nav>
+          {visible.map((group) => (
+            <section className="group" id={group.id} key={group.id} style={{ "--accent": group.theme.accent }}>
+              <div className="group-head">
+                <i className="group-dot" />
+                <span className="group-num">{group.number}</span>
+                <h3>{group.theme.title}</h3>
+                <span className="group-line" />
+                <span className="group-count">{group.professions.length} profesi</span>
+              </div>
+              <div className="cards">
+                {group.professions.map((item) => (
+                  <Link className="card" href={`/profesi/${item.id}`} key={item.id}>
+                    <span className="tile"><ProfessionIcon id={item.id} size={22} /></span>
+                    <span className="card-body">
+                      <strong>{item.name}</strong>
+                      <small>{item.summary}</small>
+                    </span>
+                    <ArrowRight className="card-arrow" size={16} />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {visible.length === 0 && (
+            <div className="empty">
+              <p>Tidak ada profesi yang cocok.</p>
+              <button type="button" onClick={() => { setQuery(""); setActive("all"); }}>Hapus filter</button>
+            </div>
           )}
 
-          <div className="profession-groups">
-            {filteredGroups.map((group, groupIndex) => (
-              <section className="profession-group" id={group.id} key={group.id}>
-                <div className="group-heading">
-                  <span className="group-number">{String(groupIndex + 1).padStart(2, "0")}</span>
-                  <h3>{group.title}</h3>
-                  <span className="group-rule" />
-                  <span className="group-count">{group.professions.length} profesi</span>
-                </div>
-                <div className="profession-list">
-                  {group.professions.map((profession, index) => (
-                    <Link className="profession-row" href={`/profesi/${profession.id}`} key={profession.id || index}>
-                      <span className="profession-number">{String(index + 1).padStart(2, "0")}</span>
-                      <span className="profession-copy">
-                        <strong>{profession.name}</strong>
-                        <small>{profession.summary}</small>
-                      </span>
-                      <ArrowRight className="profession-arrow" size={18} />
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ))}
-            {filteredGroups.length === 0 && <div className="empty-state"><p>Tidak ada profesi yang cocok.</p><button onClick={() => setQuery("")}>Hapus pencarian</button></div>}
-          </div>
-        </section>
-
-        <section className="closing-panel page-width">
-          <div><p className="eyebrow">LANGKAH BERIKUTNYA</p><h2>Mulai dari rasa ingin tahu.</h2><p>Pilih satu profesi, pelajari kesehariannya, lalu tentukan langkah belajarmu.</p></div>
-          <a href="#direktori" className="round-link" aria-label="Kembali ke direktori"><ArrowRight size={20} /></a>
+          {hidden > 0 && (
+            <button type="button" className="more" onClick={() => setExpanded(true)}>
+              {hidden} bidang lainnya <ArrowDown size={16} />
+            </button>
+          )}
         </section>
       </main>
       <Footer />
