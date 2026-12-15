@@ -15,7 +15,7 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata = {
-  title: "TechMap — Peta Profesi IT",
+  title: "IT-TechMap",
   description: "Kenali 45 profesi IT, tugas harian, jenjang karier, dan alat yang dipakai di lapangan.",
 };
 
